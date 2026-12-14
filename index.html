@@ -206,8 +206,11 @@ function showCam(){
  v.onplaying=ok;
  v.onerror=function(){vmsg("이 CCTV는 재생할 수 없어 다음 화면으로 넘어갑니다")};
  if(window.Hls&&Hls.isSupported()){
-  hls=new Hls({lowLatencyMode:true});hls.loadSource(c.url);hls.attachMedia(v);
-  hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)vmsg("영상 수신 실패 — 다음 CCTV로 넘어갑니다")});
+  var src=c.url;
+  if(location.protocol==="https:"&&src.indexOf("http://")===0)src="https://"+src.slice(7); // 보안 페이지에서는 https 주소만 재생 가능
+  var host="";try{host=new URL(src).host}catch(e){}
+  hls=new Hls({lowLatencyMode:true});hls.loadSource(src);hls.attachMedia(v);
+  hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)vmsg("영상 수신 실패 — 다음 CCTV로 넘어갑니다<br><small style='opacity:.7'>원인: "+(d.details||d.type||"unknown")+(d.response&&d.response.code?" ("+d.response.code+")":"")+" · "+host+"</small>")});
   v.play().catch(function(){});
  }else if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=c.url;v.play().catch(function(){})}
  else vmsg("이 브라우저는 CCTV 영상(HLS)을 지원하지 않습니다");
