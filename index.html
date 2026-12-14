@@ -42,9 +42,9 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #qrtxt{display:flex;flex-direction:column;gap:6px}
 #qrtxt b{font-size:clamp(18px,2vw,32px);line-height:1.25}
 #qrtxt span{color:var(--mu);font-size:clamp(12px,1.2vw,19px);line-height:1.5}
-#zoom{position:absolute;right:12px;bottom:12px;z-index:6;display:flex;gap:8px}
-#zoom button{width:52px;height:52px;border-radius:12px;border:1px solid #3a4b5c;background:#0f1720e6;color:#fff;font-size:30px;line-height:1;cursor:pointer}
-#zoom button:focus{outline:3px solid #4cc2ff}
+#zoom{position:absolute;right:14px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
+#zoom button{width:72px;height:72px;border-radius:14px;border:2px solid #4a5d70;background:#0f1720f0;color:#fff;font-size:42px;line-height:1;cursor:pointer}
+#zoom button:focus,#zoom button:hover{outline:4px solid #4cc2ff}
 #gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
 #gear:hover{opacity:1}
 #setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
@@ -65,14 +65,14 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v5</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v7</small></h1>
     <div id="clock"></div>
   </header>
 
   <section id="mapwrap" class="card">
     <div id="map"></div>
     <div id="legend"><span><i style="background:#43d17a"></i>원활</span><span><i style="background:#ffb84d"></i>서행</span><span><i style="background:#ff6b6b"></i>정체</span><span id="upd" style="color:#93a4b5"></span></div>
-    <div id="zoom"><button id="zout" title="축소">−</button><button id="zin" title="확대">+</button></div>
+    <div id="zoom"><button id="zin" title="확대">+</button><button id="zout" title="축소">−</button></div>
     <div id="mapmsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#93a4b5;line-height:1.7"></div>
   </section>
 
@@ -173,12 +173,17 @@ function initMap(){
   document.head.appendChild(s);
  });
 }
+var MAP_LEVEL=(CFG.lvl>=1&&CFG.lvl<=14)?CFG.lvl:7; /* 숫자가 클수록 더 넓게(축소) 보입니다. 6=기존, 7=조금 축소, 8=더 축소 */
 function buildMap(){
  setMapMsg("");
  var pos=new kakao.maps.LatLng(center.lat,center.lng);
- map=new kakao.maps.Map($("map"),{center:pos,level:(CFG.lvl||7)});
- function zoom(d){var l=Math.max(1,Math.min(14,map.getLevel()+d));map.setLevel(l);CFG.lvl=l;store(CFG)}
- $("zout").onclick=function(){zoom(1)};$("zin").onclick=function(){zoom(-1)};
+ map=new kakao.maps.Map($("map"),{center:pos,level:MAP_LEVEL});
+ map.setDraggable(false);map.setZoomable(false);
+ function zoom(d){var l=Math.max(1,Math.min(14,map.getLevel()+d));map.setLevel(l);map.setCenter(pos);CFG.lvl=l;store(CFG)}
+ $("zin").onclick=function(){zoom(-1)};$("zout").onclick=function(){zoom(1)};
+ document.addEventListener("keydown",function(e){var k=e.key,c=e.keyCode;
+  if(k==="+"||k==="="||k==="PageUp"||c===166){zoom(-1)}else if(k==="-"||k==="_"||k==="PageDown"||c===167){zoom(1)}});
+ window.addEventListener("resize",function(){map.relayout();map.setCenter(pos)});
  centerMarker=new kakao.maps.CustomOverlay({position:pos,yAnchor:1.2,content:"<div style='background:#4cc2ff;color:#04202e;font-weight:700;padding:5px 10px;border-radius:8px;font-size:15px;box-shadow:0 2px 8px #0008'>📦 남사안전물류센터</div>"});
  centerMarker.setMap(map);
  refreshTraffic();
