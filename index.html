@@ -65,7 +65,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v7</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v8</small></h1>
     <div id="clock"></div>
   </header>
 
@@ -179,6 +179,12 @@ function buildMap(){
  var pos=new kakao.maps.LatLng(center.lat,center.lng);
  map=new kakao.maps.Map($("map"),{center:pos,level:MAP_LEVEL});
  map.setDraggable(false);map.setZoomable(false);
+ try{map.setKeyboardShortcuts(false)}catch(e){}
+ var snapping=false;
+ function snap(){if(snapping)return;var c=map.getCenter();if(Math.abs(c.getLat()-pos.getLat())>1e-6||Math.abs(c.getLng()-pos.getLng())>1e-6){snapping=true;map.setCenter(pos);setTimeout(function(){snapping=false},50)}}
+ kakao.maps.event.addListener(map,"center_changed",snap);
+ kakao.maps.event.addListener(map,"idle",snap);
+ setInterval(snap,2000);
  function zoom(d){var l=Math.max(1,Math.min(14,map.getLevel()+d));map.setLevel(l);map.setCenter(pos);CFG.lvl=l;store(CFG)}
  $("zin").onclick=function(){zoom(-1)};$("zout").onclick=function(){zoom(1)};
  document.addEventListener("keydown",function(e){var k=e.key,c=e.keyCode;
