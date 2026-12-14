@@ -18,16 +18,16 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #mapwrap{grid-row:2}
 #map{width:100%;height:100%}
 #side{display:grid;grid-template-rows:auto minmax(34vh,1fr) auto;gap:10px;min-height:0}
-#weather{padding:10px 16px}
+#weather{padding:8px 16px;flex-shrink:0;overflow:visible}
 .wrow{display:flex;align-items:center;gap:16px}
-#wicon{font-size:clamp(40px,5vw,84px)}
-#wtemp{font-size:clamp(36px,4.6vw,76px);font-weight:700;line-height:1}
+#wicon{font-size:clamp(34px,4vw,64px)}
+#wtemp{font-size:clamp(32px,3.8vw,60px);font-weight:700;line-height:1}
 #wdesc{color:var(--mu);font-size:clamp(14px,1.4vw,22px);margin-top:4px}
 .wmeta{margin-left:auto;text-align:right;font-size:clamp(13px,1.3vw,20px);color:var(--mu);line-height:1.6}
 .wmeta b{color:var(--tx)}
-#hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
-.h{background:#101b26;border-radius:10px;padding:6px 2px;text-align:center;font-size:clamp(11px,1.1vw,17px)}
-.h i{display:block;font-style:normal;font-size:1.6em}
+#hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.h{background:#101b26;border-radius:10px;padding:4px 2px;text-align:center;font-size:clamp(11px,1.05vw,16px);line-height:1.25}
+.h i{display:block;font-style:normal;font-size:1.4em}
 .h span{color:var(--ac)}
 #cctv{display:flex;flex-direction:column;min-height:34vh}
 #cctvbar{display:flex;justify-content:space-between;padding:8px 14px;font-size:clamp(13px,1.3vw,20px);color:var(--mu);background:#121d28}
@@ -62,7 +62,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v4</small></h1>
     <div id="clock"></div>
   </header>
 
@@ -147,7 +147,7 @@ function loadWeather(){
   $("wmeta").innerHTML="오늘 <b>"+Math.round(d.temperature_2m_min[0])+"° / "+Math.round(d.temperature_2m_max[0])+"°</b><br>강수확률 <b>"+d.precipitation_probability_max[0]+"%</b><br>바람 <b>"+c.wind_speed_10m.toFixed(1)+" m/s</b>";
   var now=new Date(),h=j.hourly,out="",n=0;
   for(var i=0;i<h.time.length&&n<6;i++){var t=new Date(h.time[i]);if(t<=now)continue;if(t.getHours()%2)continue;
-   out+="<div class='h'>"+t.getHours()+"시<i>"+wc(h.weather_code[i])[1]+"</i>"+Math.round(h.temperature_2m[i])+"°<br><span>"+(h.precipitation_probability[i]||0)+"%</span></div>";n++}
+   out+="<div class='h'>"+t.getHours()+"시<i>"+wc(h.weather_code[i])[1]+"</i>"+Math.round(h.temperature_2m[i])+"° <span>"+(h.precipitation_probability[i]||0)+"%</span></div>";n++}
   $("hours").innerHTML=out;
  }).catch(function(){$("wdesc").textContent="날씨 정보를 불러오지 못했습니다 (재시도 예정)"});
 }
@@ -234,7 +234,7 @@ function showCam(){
 var QR_URL="https://script.google.com/macros/s/AKfycbwXl91Xjr6O6e-o05IoP0-7pg2rBI83ewyCCHLfmvwha2IAIov4VuiQc8-z96Wdr588/exec";
 function drawQr(){
  var box=$("qrbox");box.innerHTML="";
- var size=Math.max(120,Math.min(220,Math.round(window.innerHeight*0.17)));
+ var size=Math.max(110,Math.min(200,Math.round(window.innerHeight*0.15)));
  if(window.QRCode){new QRCode(box,{text:QR_URL,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}
  else{box.style.lineHeight="1.4";box.style.fontSize="12px";box.style.color="#000";box.textContent="QR 생성 실패 — 인터넷 연결을 확인해 주세요"}
 }
