@@ -178,6 +178,9 @@ function loadCctv(){
  if(!CFG.its){vmsg("CCTV를 보려면 ⚙ 에서<br>국가교통정보센터(ITS) 인증키를 입력해 주세요.");return}
  var r=(CFG.rad||8)/111, lat=center.lat, lng=center.lng, kx=r/Math.cos(lat*Math.PI/180);
  var base="https://openapi.its.go.kr:9443/cctvInfo?apiKey="+encodeURIComponent(CFG.its)+"&getType=json&minX="+(lng-kx).toFixed(6)+"&maxX="+(lng+kx).toFixed(6)+"&minY="+(lat-r).toFixed(6)+"&maxY="+(lat+r).toFixed(6);
+ var ck="cctvCache2",key=[CFG.its.slice(0,6),lat.toFixed(3),lng.toFixed(3),CFG.rad||8].join("|");
+ try{var c0=JSON.parse(localStorage.getItem(ck)||"null");
+  if(c0&&c0.key===key&&Date.now()-c0.t<24*3600*1000&&c0.cams&&c0.cams.length){cams=c0.cams;camIdx=0;showCam();return}}catch(e){}
  var types=["its","ex"];var all=[];var left=types.length;
  types.forEach(function(t){
   fetch(base+"&type="+t+"&cctvType=1").then(function(x){return x.json()}).then(function(j){
@@ -187,6 +190,7 @@ function loadCctv(){
  });
  function done(){
   all.sort(function(a,b){return a.d-b.d});cams=all.slice(0,10);
+  if(cams.length){try{localStorage.setItem(ck,JSON.stringify({key:key,t:Date.now(),cams:cams}))}catch(e){}}
   if(!cams.length){vmsg("반경 안에서 사용 가능한 CCTV를 찾지 못했습니다.<br>⚙ 에서 반경(km)을 늘려보세요.");$("ccount").textContent="";return}
   camIdx=0;showCam();
  }
@@ -216,7 +220,7 @@ initMap().then(function(){
 });
 setInterval(refreshTraffic,3*60*1000);   // 교통정보 3분
 setInterval(loadWeather,10*60*1000);      // 날씨 10분
-setInterval(loadCctv,30*60*1000);         // CCTV 목록 30분
+setInterval(loadCctv,6*60*60*1000);       // CCTV 목록 (하루 1회만 실제 호출, 나머지는 저장본 사용)
 setInterval(function(){camIdx++;showCam()},25*1000); // CCTV 순환 25초
 setTimeout(function(){location.reload()},6*60*60*1000); // 6시간마다 전체 새로고침(장시간 켜두기 대비)
 })();
