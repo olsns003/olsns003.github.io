@@ -17,7 +17,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;min-height:0}
 #mapwrap{grid-row:2}
 #map{width:100%;height:100%}
-#side{display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:0}
+#side{display:grid;grid-template-rows:auto 1fr auto;gap:12px;min-height:0}
 #weather{padding:14px 18px}
 .wrow{display:flex;align-items:center;gap:16px}
 #wicon{font-size:clamp(40px,5vw,84px)}
@@ -37,6 +37,11 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mu);font-size:clamp(14px,1.4vw,22px);line-height:1.6}
 #legend{position:absolute;left:12px;bottom:12px;z-index:5;background:#0f1720e6;border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:10px;align-items:center}
 #legend i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+#qr{display:flex;align-items:center;gap:16px;padding:12px 16px}
+#qrbox{background:#fff;padding:10px;border-radius:10px;line-height:0;flex:none}
+#qrtxt{display:flex;flex-direction:column;gap:6px}
+#qrtxt b{font-size:clamp(18px,2vw,32px);line-height:1.25}
+#qrtxt span{color:var(--mu);font-size:clamp(12px,1.2vw,19px);line-height:1.5}
 #gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
 #gear:hover{opacity:1}
 #setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
@@ -80,6 +85,10 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
       <div id="cctvbar"><span id="cname"><b>도로 CCTV</b></span><span id="ccount"></span></div>
       <div id="vwrap"><video id="vid" muted autoplay playsinline></video><div id="vmsg">CCTV 준비 중…</div></div>
     </section>
+    <section id="qr" class="card">
+      <div id="qrbox"></div>
+      <div id="qrtxt"><b>용차 기사님<br>입차 확인</b><span>QR을 스캔해 납품 특이사항을 확인하고<br>차량번호를 입력해 주세요</span></div>
+    </section>
   </div>
 </div>
 
@@ -99,11 +108,14 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (function(){
 "use strict";
 var DEF={lat:37.1005,lng:127.1555}; // 남사읍 인근 기본 좌표(주소 입력 시 자동 대체)
+var BUILTIN={kakao:"52fdc79ceb1e48939a5c8f92fb7bfe15",addr:"경기도 용인시 처인구 처인성로 1027"}; // 직원 공용: 지도 키는 등록된 도메인에서만 작동
 var CFG=load();
+for(var k in BUILTIN){if(!CFG[k])CFG[k]=BUILTIN[k]}
 function load(){try{return JSON.parse(localStorage.getItem("trafficBoardCfg")||"{}")}catch(e){return {}}}
 function store(c){try{localStorage.setItem("trafficBoardCfg",JSON.stringify(c))}catch(e){}}
 var $=function(id){return document.getElementById(id)};
@@ -175,7 +187,7 @@ var cams=[],camIdx=0,hls=null;
 function vmsg(t){$("vmsg").innerHTML=t;$("vmsg").style.display=t?"flex":"none"}
 function dist(a,b,c,d){var x=(c-a)*Math.cos(b*Math.PI/180),y=d-b;return Math.sqrt(x*x+y*y)*111}
 function loadCctv(){
- if(!CFG.its){vmsg("CCTV를 보려면 ⚙ 에서<br>국가교통정보센터(ITS) 인증키를 입력해 주세요.");return}
+ if(!CFG.its){vmsg("<div>CCTV는 센터 TV 현황판에서 제공됩니다.<br><small style='opacity:.7'>(설정 ⚙ 에 ITS 인증키를 입력하면 표시)</small></div>");return}
  var r=(CFG.rad||8)/111, lat=center.lat, lng=center.lng, kx=r/Math.cos(lat*Math.PI/180);
  var base="https://openapi.its.go.kr:9443/cctvInfo?apiKey="+encodeURIComponent(CFG.its)+"&getType=json&minX="+(lng-kx).toFixed(6)+"&maxX="+(lng+kx).toFixed(6)+"&minY="+(lat-r).toFixed(6)+"&maxY="+(lat+r).toFixed(6);
  var ck="cctvCache2",key=[CFG.its.slice(0,6),lat.toFixed(3),lng.toFixed(3),CFG.rad||8].join("|");
@@ -210,11 +222,22 @@ function showCam(){
   if(location.protocol==="https:"&&src.indexOf("http://")===0)src="https://"+src.slice(7); // 보안 페이지에서는 https 주소만 재생 가능
   var host="";try{host=new URL(src).host}catch(e){}
   hls=new Hls({lowLatencyMode:true});hls.loadSource(src);hls.attachMedia(v);
-  hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)vmsg("영상 수신 실패 — 다음 CCTV로 넘어갑니다<br><small style='opacity:.7'>원인: "+(d.details||d.type||"unknown")+(d.response&&d.response.code?" ("+d.response.code+")":"")+" · "+host+"</small>")});
+  hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)vmsg("<div>영상 수신 실패 — 다음 CCTV로 넘어갑니다<br><small style='opacity:.7'>원인: "+(d.details||d.type||"unknown")+(d.response&&d.response.code?" ("+d.response.code+")":"")+" · "+host+"</small></div>")});
   v.play().catch(function(){});
  }else if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=c.url;v.play().catch(function(){})}
  else vmsg("이 브라우저는 CCTV 영상(HLS)을 지원하지 않습니다");
 }
+
+/* 용차 입차확인 QR */
+var QR_URL="https://script.google.com/macros/s/AKfycbwXl91Xjr6O6e-o05IoP0-7pg2rBI83ewyCCHLfmvwha2IAIov4VuiQc8-z96Wdr588/exec";
+function drawQr(){
+ var box=$("qrbox");box.innerHTML="";
+ var size=Math.max(150,Math.min(300,Math.round(window.innerHeight*0.26)));
+ if(window.QRCode){new QRCode(box,{text:QR_URL,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}
+ else{box.style.lineHeight="1.4";box.style.fontSize="12px";box.style.color="#000";box.textContent="QR 생성 실패 — 인터넷 연결을 확인해 주세요"}
+}
+drawQr();
+var qrT=null;window.addEventListener("resize",function(){clearTimeout(qrT);qrT=setTimeout(drawQr,400)});
 
 /* 시작 + 자동 갱신 */
 initMap().then(function(){
