@@ -73,7 +73,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v11</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v12</small></h1>
     <div id="clock"></div>
   </header>
 
@@ -186,6 +186,7 @@ function initMap(){
 }
 
 /* 주유소: 카카오 장소검색(위치) + 오피넷(가격, 인증키가 있을 때만) */
+var GAS_PRICE="https://script.google.com/macros/s/AKfycbzbbFS_om_1SIJ8RI3aFP3M_N8A6m8JhJpuNjURzx-mChzxISLsco5QA7U2RXkpvqWZnQ/exec";
 var gasOv=[],gasList=[],gasPrice={},gasNote="";
 function toKatec(lat,lng){
  var d=Math.PI/180,a=6378137,f=1/298.257223563,e2=2*f-f*f,la=lat*d,lo=lng*d,sl=Math.sin(la),N=a/Math.sqrt(1-e2*sl*sl);
@@ -210,11 +211,10 @@ function renderGas(){
  $("gas").innerHTML=h;$("gas").style.display="block"}
 function loadGasPrice(pos){
  if(!gasList.length)return;
- if(!CFG.opinet){gasNote="인증키가 이 화면에 저장되지 않았습니다";renderGas();return}
  gasNote="";var errs=[];
  var k=toKatec(pos.getLat(),pos.getLng()),got={B:null,D:null},left=2;
  function fin(){if(--left)return;
-  if(errs.length)gasNote=errs[0];else if(!(got.B||[]).length&&!(got.D||[]).length)gasNote="오피넷 결과 없음(키 승인 대기 가능)";
+  if(errs.length)gasNote=errs[0];else if(!(got.B||[]).length&&!(got.D||[]).length)gasNote="결과 없음(인증키/승인 확인 필요)";
   gasList.forEach(function(d,i){var pr={};
    ["B","D"].forEach(function(t){var arr=got[t]||[],best=null,bn=gname(d.nm);
     arr.forEach(function(o){var on=gname(o.OS_NM),dd=Math.abs((+o.DISTANCE||0)-d.m);
@@ -224,8 +224,8 @@ function loadGasPrice(pos){
    if(pr.B||pr.D)gasPrice[i]=pr});
   renderGas()}
  [["B","B027"],["D","D047"]].forEach(function(t){
-  var u="https://www.opinet.co.kr/api/aroundAll.do?out=json&code="+encodeURIComponent(CFG.opinet)+"&certkey="+encodeURIComponent(CFG.opinet)+"&x="+Math.round(k.x)+"&y="+Math.round(k.y)+"&radius=5000&sort=1&prodcd="+t[1];
-  fetch(u).then(function(r){return r.text()}).then(function(tx){var j=null;try{j=JSON.parse(tx)}catch(e){errs.push("오피넷 응답 이상: "+tx.slice(0,40).replace(/[<>]/g,""))}got[t[0]]=(j&&j.RESULT&&j.RESULT.OIL)||[]}).catch(function(e){errs.push("브라우저가 오피넷 접속을 막음(CORS/네트워크)");got[t[0]]=[]}).then(fin)})}
+  var u=GAS_PRICE+"?x="+Math.round(k.x)+"&y="+Math.round(k.y)+"&prodcd="+t[1];
+  fetch(u).then(function(r){return r.text()}).then(function(tx){var j=null;try{j=JSON.parse(tx)}catch(e){errs.push("응답 이상: "+tx.slice(0,40).replace(/[<>]/g,""))}got[t[0]]=(j&&j.RESULT&&j.RESULT.OIL)||[]}).catch(function(e){errs.push("가격 서버(구글) 접속 실패");got[t[0]]=[]}).then(fin)})}
 function loadGas(pos){
  try{
   var ps=new kakao.maps.services.Places();
