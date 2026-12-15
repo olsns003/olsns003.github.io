@@ -45,10 +45,14 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #zoom{position:absolute;right:14px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
 #zoom button{width:72px;height:72px;border-radius:14px;border:2px solid #4a5d70;background:#0f1720f0;color:#fff;font-size:42px;line-height:1;cursor:pointer}
 #zoom button:focus,#zoom button:hover{outline:4px solid #4cc2ff}
-#gas{position:absolute;left:12px;top:12px;z-index:6;background:#0f1720e6;border:1px solid #2c3b4a;border-radius:12px;padding:8px 12px;font-size:clamp(13px,1.2vw,19px);line-height:1.55;max-width:46%}
+#gas{position:absolute;left:12px;top:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 12px;font-size:clamp(13px,1.2vw,19px);line-height:1.6;max-width:64%}
 #gas b{display:block;color:#ffd166;margin-bottom:2px}
-#gas div{display:flex;justify-content:space-between;gap:14px;white-space:nowrap}
+#gas div{display:flex;align-items:center;gap:14px;white-space:nowrap}
+#gas .nm{flex:1;color:var(--tx)}
+#gas .no{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;border-radius:50%;background:#ffd166;color:#201800;font-style:normal;font-weight:800;text-align:center;margin-right:8px;font-size:.85em}
+#gas .pr{font-style:normal;color:#8fe3a8}
 #gas span{color:#93a4b5}
+#gas .nm{color:#e6edf3}
 #gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
 #gear:hover{opacity:1}
 #setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
@@ -69,7 +73,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v9</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v10</small></h1>
     <div id="clock"></div>
   </header>
 
@@ -125,6 +129,8 @@ var DEF={lat:37.1005,lng:127.1555}; // 남사읍 인근 기본 좌표(주소 입
 var BUILTIN={kakao:"52fdc79ceb1e48939a5c8f92fb7bfe15",addr:"경기도 용인시 처인구 처인성로 1027"}; // 직원 공용: 지도 키는 등록된 도메인에서만 작동
 var CFG=load();
 for(var k in BUILTIN){if(!CFG[k])CFG[k]=BUILTIN[k]}
+(function(){var o=/[#&]opinet=([A-Za-z0-9_-]{8,64})/.exec(location.hash||"");
+ if(o){CFG.opinet=o[1];store(CFG);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}})();
 (function(){var m=/[#&]its=([A-Za-z0-9_-]{16,64})/.exec(location.hash||"");
  if(m){CFG.its=m[1];store(CFG);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}})();
 function load(){try{return JSON.parse(localStorage.getItem("trafficBoardCfg")||"{}")}catch(e){return {}}}
@@ -179,19 +185,54 @@ function initMap(){
  });
 }
 
+/* 주유소: 카카오 장소검색(위치) + 오피넷(가격, 인증키가 있을 때만) */
+var gasOv=[],gasList=[],gasPrice={};
+function toKatec(lat,lng){
+ var d=Math.PI/180,a=6378137,f=1/298.257223563,e2=2*f-f*f,la=lat*d,lo=lng*d,sl=Math.sin(la),N=a/Math.sqrt(1-e2*sl*sl);
+ var X=N*Math.cos(la)*Math.cos(lo)+146.43,Y=N*Math.cos(la)*Math.sin(lo)-507.89,Z=N*(1-e2)*sl-681.46;
+ var ab=6377397.155,fb=1/299.1528128,eb2=2*fb-fb*fb,p=Math.sqrt(X*X+Y*Y),ph=Math.atan2(Z,p*(1-eb2));
+ for(var i=0;i<8;i++){var sp=Math.sin(ph),Nb=ab/Math.sqrt(1-eb2*sp*sp);ph=Math.atan2(Z+eb2*Nb*sp,p)}
+ var lb=Math.atan2(Y,X),l0=128*d,p0=38*d,k0=0.9999,ep2=eb2/(1-eb2);
+ var T=Math.pow(Math.tan(ph),2),C=ep2*Math.pow(Math.cos(ph),2),A=(lb-l0)*Math.cos(ph),sp2=Math.sin(ph),Nn=ab/Math.sqrt(1-eb2*sp2*sp2);
+ function M(q){return ab*((1-eb2/4-3*eb2*eb2/64-5*Math.pow(eb2,3)/256)*q-(3*eb2/8+3*eb2*eb2/32+45*Math.pow(eb2,3)/1024)*Math.sin(2*q)+(15*eb2*eb2/256+45*Math.pow(eb2,3)/1024)*Math.sin(4*q)-(35*Math.pow(eb2,3)/3072)*Math.sin(6*q))}
+ var x=400000+k0*Nn*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120);
+ var y=600000+k0*(M(ph)-M(p0)+Nn*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720));
+ return {x:x,y:y}}
+function gname(n){return String(n||"").replace(/\(주\)|㈜|주유소|셀프|직영|\s+/g,"").toLowerCase()}
+function won(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function renderGas(){
+ var h="<b>⛽ 근처 주유소</b>";
+ gasList.forEach(function(d,i){
+  var pr=gasPrice[i],ps="";
+  if(pr){ps="<em class='pr'>"+(pr.B?"휘 "+won(pr.B):"")+(pr.B&&pr.D?" · ":"")+(pr.D?"경 "+won(pr.D):"")+"</em>"}
+  h+="<div><span class='nm'><i class='no'>"+(i+1)+"</i>"+d.nm+"</span>"+ps+"<span>"+d.dist+"</span></div>"});
+ $("gas").innerHTML=h;$("gas").style.display="block"}
+function loadGasPrice(pos){
+ if(!CFG.opinet||!gasList.length)return;
+ var k=toKatec(pos.getLat(),pos.getLng()),got={B:null,D:null},left=2;
+ function fin(){if(--left)return;
+  gasList.forEach(function(d,i){var pr={};
+   ["B","D"].forEach(function(t){var arr=got[t]||[],best=null,bn=gname(d.nm);
+    arr.forEach(function(o){var on=gname(o.OS_NM),dd=Math.abs((+o.DISTANCE||0)-d.m);
+     var ok=(on&&bn&&(on.indexOf(bn)>=0||bn.indexOf(on)>=0))||dd<=40;
+     if(ok&&(!best||dd<best.dd))best={dd:dd,p:o.PRICE}});
+    if(best)pr[t]=Math.round(+best.p)});
+   if(pr.B||pr.D)gasPrice[i]=pr});
+  renderGas()}
+ [["B","B027"],["D","D047"]].forEach(function(t){
+  var u="https://www.opinet.co.kr/api/aroundAll.do?out=json&code="+encodeURIComponent(CFG.opinet)+"&certkey="+encodeURIComponent(CFG.opinet)+"&x="+Math.round(k.x)+"&y="+Math.round(k.y)+"&radius=5000&sort=1&prodcd="+t[1];
+  fetch(u).then(function(r){return r.json()}).then(function(j){got[t[0]]=(j&&j.RESULT&&j.RESULT.OIL)||[]}).catch(function(){got[t[0]]=[]}).then(fin)})}
 function loadGas(pos){
  try{
   var ps=new kakao.maps.services.Places();
   ps.categorySearch("OL7",function(data,status){
    if(status!==kakao.maps.services.Status.OK||!data.length){$("gas").style.display="none";return}
-   var list=data.slice(0,5),h="<b>⛽ 근처 주유소</b>";
-   list.forEach(function(d){
-    var m=parseInt(d.distance,10)||0,dist=m>=1000?(m/1000).toFixed(1)+"km":m+"m";
-    var nm=d.place_name.replace(/주유소$/,"");
-    h+="<div><em style='font-style:normal'>"+nm+"</em><span>"+dist+"</span></div>";
-    new kakao.maps.CustomOverlay({map:map,position:new kakao.maps.LatLng(d.y,d.x),yAnchor:1,content:"<div style='background:#ffd166;color:#201800;font-weight:700;padding:2px 7px;border-radius:7px;font-size:13px;box-shadow:0 2px 6px #0008;white-space:nowrap'>⛽ "+nm+"</div>"});
-   });
-   $("gas").innerHTML=h;$("gas").style.display="block";
+   gasOv.forEach(function(o){o.setMap(null)});gasOv=[];gasList=[];gasPrice={};
+   data.slice(0,5).forEach(function(d,i){
+    var m=parseInt(d.distance,10)||0,nm=d.place_name.replace(/주유소$/,"");
+    gasList.push({nm:nm,m:m,dist:m>=1000?(m/1000).toFixed(1)+"km":m+"m"});
+    gasOv.push(new kakao.maps.CustomOverlay({map:map,position:new kakao.maps.LatLng(d.y,d.x),yAnchor:0.5,xAnchor:0.5,content:"<div style='width:30px;height:30px;border-radius:50%;background:#ffd166;color:#201800;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;border:2px solid #201800;box-shadow:0 2px 6px #0009'>"+(i+1)+"</div>"}))});
+   renderGas();loadGasPrice(pos);
   },{location:pos,radius:5000,sort:kakao.maps.services.SortBy.DISTANCE});
  }catch(e){}
 }
@@ -214,7 +255,7 @@ function buildMap(){
  window.addEventListener("resize",function(){map.relayout();map.setCenter(pos)});
  centerMarker=new kakao.maps.CustomOverlay({position:pos,yAnchor:1.2,content:"<div style='background:#4cc2ff;color:#04202e;font-weight:700;padding:5px 10px;border-radius:8px;font-size:15px;box-shadow:0 2px 8px #0008'>📦 남사안전물류센터</div>"});
  centerMarker.setMap(map);
- loadGas(pos);
+ loadGas(pos);setInterval(function(){loadGas(pos)},1800000);
  refreshTraffic();
 }
 function refreshTraffic(){
