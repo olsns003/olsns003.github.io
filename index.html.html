@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>남사안전물류센터 교통 현황판</title>
+<style>
+:root{--bg:#0f1720;--card:#18232f;--line:#2a3948;--tx:#eef3f8;--mu:#93a4b5;--ac:#4cc2ff;--ok:#43d17a;--wa:#ffb84d;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:1.55fr 1fr;grid-template-rows:auto auto 1fr;gap:12px;height:100%;padding:12px}
+header{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;padding:4px 8px}
+header h1{font-size:clamp(20px,2.4vw,38px);font-weight:700}
+header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
+#clock{font-size:clamp(20px,2.6vw,42px);font-variant-numeric:tabular-nums;font-weight:500}
+#clock small{font-size:.5em;color:var(--mu);margin-right:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;min-height:0}
+#mapwrap{grid-row:3}
+#side{grid-row:3}
+#evt{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:8px 16px;border-radius:12px;font-size:clamp(15px,1.6vw,26px);line-height:1.35;background:#16261c;border:1px solid #2b5a3c;color:#bfeccd;min-height:2.4em}
+#evt.warn{background:#3a1416;border-color:#ff6b6b;color:#fff}
+#evt.cor{background:#3a2a10;border-color:#ffb84d;color:#fff}
+#evt .tag{flex:none;font-weight:800;padding:2px 10px;border-radius:8px;background:#ff6b6b;color:#200}
+#evt.cor .tag{background:#ffb84d;color:#201400}
+#evt.ok .tag{background:#43d17a;color:#04200f}
+#evt .msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#evt .cnt{flex:none;color:#ffffffaa;font-size:.8em}
+#map{width:100%;height:100%}
+#side{display:grid;grid-template-rows:auto minmax(34vh,1fr) auto;gap:10px;min-height:0}
+#weather{padding:8px 16px;flex-shrink:0;overflow:visible}
+.wrow{display:flex;align-items:center;gap:16px}
+#wicon{font-size:clamp(34px,4vw,64px)}
+#wtemp{font-size:clamp(32px,3.8vw,60px);font-weight:700;line-height:1}
+#wdesc{color:var(--mu);font-size:clamp(14px,1.4vw,22px);margin-top:4px}
+.wmeta{margin-left:auto;text-align:right;font-size:clamp(13px,1.3vw,20px);color:var(--mu);line-height:1.6}
+.wmeta b{color:var(--tx)}
+#hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.h{background:#101b26;border-radius:10px;padding:4px 2px;text-align:center;font-size:clamp(11px,1.05vw,16px);line-height:1.25}
+.h i{display:block;font-style:normal;font-size:1.4em}
+.h span{color:var(--ac)}
+#cctv{display:flex;flex-direction:column;min-height:34vh}
+#cctvbar{display:flex;justify-content:space-between;padding:8px 14px;font-size:clamp(13px,1.3vw,20px);color:var(--mu);background:#121d28}
+#cctvbar b{color:var(--tx)}
+#vwrap{flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;position:relative}
+#vid{width:100%;height:100%;object-fit:contain;background:#000}
+#vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mu);font-size:clamp(14px,1.4vw,22px);line-height:1.6}
+#legend{position:absolute;left:12px;bottom:12px;z-index:5;background:#0f1720e6;border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:10px;align-items:center}
+#legend i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+#qr{display:flex;align-items:center;gap:14px;padding:8px 14px}
+#qrbox{background:#fff;padding:10px;border-radius:10px;line-height:0;flex:none}
+#qrtxt{display:flex;flex-direction:column;gap:6px}
+#qrtxt b{font-size:clamp(18px,2vw,32px);line-height:1.25}
+#qrtxt span{color:var(--mu);font-size:clamp(12px,1.2vw,19px);line-height:1.5}
+#zoom{position:absolute;right:14px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
+#zoom button{width:72px;height:72px;border-radius:14px;border:2px solid #4a5d70;background:#0f1720f0;color:#fff;font-size:42px;line-height:1;cursor:pointer}
+#zoom button:focus,#zoom button:hover{outline:4px solid #4cc2ff}
+#gas{position:absolute;left:12px;top:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 12px;font-size:clamp(11px,1vw,16px);line-height:1.55;max-width:64%}
+#gas b{display:block;color:#ffd166;margin-bottom:2px}
+#gas div{display:flex;align-items:center;gap:14px;white-space:nowrap}
+#gas .nm{flex:1;color:var(--tx)}
+#gas .no{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;border-radius:50%;background:#ffd166;color:#201800;font-style:normal;font-weight:800;text-align:center;margin-right:8px;font-size:.85em}
+#gas .pr{font-style:normal;color:#8fe3a8}
+#gas span{color:#93a4b5}
+#gas .nm{color:#e6edf3}
+#gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+#gear:hover{opacity:1}
+#setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
+#setup.on{display:flex}
+#box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 28px;width:min(720px,94vw);max-height:92vh;overflow:auto}
+#box h2{margin-bottom:6px}
+#box p{color:var(--mu);font-size:14px;line-height:1.6;margin-bottom:12px}
+#box label{display:block;margin:12px 0 4px;font-size:14px}
+#box input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#101b26;color:var(--tx);font-size:15px}
+#box .btns{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+#box button{padding:10px 18px;border-radius:8px;border:0;font-size:15px;cursor:pointer}
+#save{background:var(--ac);color:#04202e;font-weight:700}
+#cancel{background:#2a3948;color:var(--tx)}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 45vh auto auto;overflow:auto;height:auto}html,body{overflow:auto}header{grid-column:1}#evt{grid-column:1}#mapwrap,#side{grid-row:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v14</small></h1>
+    <div id="clock"></div>
+  </header>
+  <div id="evt" class="ok"><span class="tag">도로</span><span class="msg">주변 고속도로 사고·공사 정보 확인 중…</span><span class="cnt"></span></div>
+
+  <section id="mapwrap" class="card">
+    <div id="map"></div>
+    <div id="legend"><span><i style="background:#43d17a"></i>원활</span><span><i style="background:#ffb84d"></i>서행</span><span><i style="background:#ff6b6b"></i>정체</span><span id="upd" style="color:#93a4b5"></span></div>
+    <div id="zoom"><button id="zin" title="확대">+</button><button id="zout" title="축소">−</button></div>
+    <div id="gas" style="display:none"></div>
+    <div id="mapmsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#93a4b5;line-height:1.7"></div>
+  </section>
+
+  <div id="side">
+    <section id="weather" class="card">
+      <div class="wrow">
+        <div id="wicon">–</div>
+        <div><div id="wtemp">--°</div><div id="wdesc">날씨 불러오는 중…</div></div>
+        <div class="wmeta" id="wmeta"></div>
+      </div>
+      <div id="hours"></div>
+    </section>
+    <section id="cctv" class="card">
+      <div id="cctvbar"><span id="cname"><b>도로 CCTV</b></span><span id="ccount"></span></div>
+      <div id="vwrap"><video id="vid" muted autoplay playsinline></video><div id="vmsg">CCTV 준비 중…</div></div>
+    </section>
+    <section id="qr" class="card">
+      <div id="qrbox"></div>
+      <div id="qrtxt"><b>용차 기사님<br>입차 확인</b><span>QR을 스캔해 납품 특이사항을 확인하고<br>차량번호를 입력해 주세요</span></div>
+    </section>
+  </div>
+</div>
+
+<button id="gear" title="설정">⚙</button>
+<div id="setup"><div id="box">
+  <h2>현황판 설정</h2>
+  <p>한 번만 입력하면 이 브라우저에 저장됩니다. 키는 본인 것만 입력하세요. (날씨는 키 없이 바로 동작합니다.)</p>
+  <label>센터 주소 (지도 중심)</label>
+  <input id="f_addr" placeholder="예: 경기 용인시 처인구 남사읍 ○○로 123">
+  <label>카카오 지도 JavaScript 키 (지도·교통정보)</label>
+  <input id="f_kakao" placeholder="카카오 디벨로퍼스 → 앱 → 플랫폼 키 → JavaScript 키">
+  <label>국가교통정보센터(ITS) 인증키 (CCTV)</label>
+  <input id="f_its" placeholder="its.go.kr 오픈데이터 → CCTV → 인증키 신청 후 발급된 키">
+  <label>CCTV 검색 반경 (km)</label>
+  <input id="f_rad" type="number" min="1" max="30" value="8">
+  <div class="btns"><button id="cancel">닫기</button><button id="save">저장하고 다시 시작</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+"use strict";
+var DEF={lat:37.1005,lng:127.1555}; // 남사읍 인근 기본 좌표(주소 입력 시 자동 대체)
+var BUILTIN={kakao:"52fdc79ceb1e48939a5c8f92fb7bfe15",addr:"경기도 용인시 처인구 처인성로 1027"}; // 직원 공용: 지도 키는 등록된 도메인에서만 작동
+var CFG=load();
+for(var k in BUILTIN){if(!CFG[k])CFG[k]=BUILTIN[k]}
+(function(){var o=/[#&]opinet=([A-Za-z0-9_-]{8,64})/.exec(location.hash||"");
+ if(o){CFG.opinet=o[1];store(CFG);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}})();
+(function(){var m=/[#&]its=([A-Za-z0-9_-]{16,64})/.exec(location.hash||"");
+ if(m){CFG.its=m[1];store(CFG);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}})();
+function load(){try{return JSON.parse(localStorage.getItem("trafficBoardCfg")||"{}")}catch(e){return {}}}
+function store(c){try{localStorage.setItem("trafficBoardCfg",JSON.stringify(c))}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+var center={lat:DEF.lat,lng:DEF.lng}, map=null, trafficOn=false, centerMarker=null, cctvMarkers=[];
+
+/* 시계 */
+function tick(){var d=new Date(),w=["일","월","화","수","목","금","토"][d.getDay()];
+ $("clock").innerHTML="<small>"+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+w+")</small>"+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+tick();setInterval(tick,15000);
+
+/* 설정창 */
+function openSetup(){$("f_addr").value=CFG.addr||"";$("f_kakao").value=CFG.kakao||"";$("f_its").value=CFG.its||"";$("f_rad").value=CFG.rad||8;$("setup").classList.add("on")}
+$("gear").onclick=openSetup;
+$("cancel").onclick=function(){$("setup").classList.remove("on")};
+$("save").onclick=function(){CFG={addr:$("f_addr").value.trim(),kakao:$("f_kakao").value.trim(),its:$("f_its").value.trim(),rad:Number($("f_rad").value)||8};store(CFG);location.reload()};
+
+/* 날씨 (Open-Meteo, 키 불필요) */
+var WC={0:["맑음","☀️"],1:["대체로 맑음","🌤️"],2:["구름 많음","⛅"],3:["흐림","☁️"],45:["안개","🌫️"],48:["안개","🌫️"],51:["이슬비","🌦️"],53:["이슬비","🌦️"],55:["이슬비","🌦️"],56:["어는 비","🌧️"],57:["어는 비","🌧️"],61:["비","🌧️"],63:["비","🌧️"],65:["강한 비","🌧️"],66:["어는 비","🌧️"],67:["어는 비","🌧️"],71:["눈","🌨️"],73:["눈","🌨️"],75:["폭설","❄️"],77:["싸락눈","🌨️"],80:["소나기","🌦️"],81:["소나기","🌦️"],82:["강한 소나기","⛈️"],85:["눈 소나기","🌨️"],86:["눈 소나기","🌨️"],95:["뇌우","⛈️"],96:["뇌우·우박","⛈️"],99:["뇌우·우박","⛈️"]};
+function wc(c){return WC[c]||["-","❔"]}
+function loadWeather(){
+ var u="https://api.open-meteo.com/v1/forecast?latitude="+center.lat+"&longitude="+center.lng+
+ "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=2&wind_speed_unit=ms";
+ fetch(u).then(function(r){return r.json()}).then(function(j){
+  var c=j.current,d=j.daily,w=wc(c.weather_code);
+  $("wicon").textContent=w[1];$("wtemp").textContent=Math.round(c.temperature_2m)+"°";
+  $("wdesc").textContent=w[0]+" · 체감 "+Math.round(c.apparent_temperature)+"°";
+  $("wmeta").innerHTML="오늘 <b>"+Math.round(d.temperature_2m_min[0])+"° / "+Math.round(d.temperature_2m_max[0])+"°</b><br>강수확률 <b>"+d.precipitation_probability_max[0]+"%</b><br>바람 <b>"+c.wind_speed_10m.toFixed(1)+" m/s</b>";
+  var now=new Date(),h=j.hourly,out="",n=0;
+  for(var i=0;i<h.time.length&&n<6;i++){var t=new Date(h.time[i]);if(t<=now)continue;if(t.getHours()%2)continue;
+   out+="<div class='h'>"+t.getHours()+"시<i>"+wc(h.weather_code[i])[1]+"</i>"+Math.round(h.temperature_2m[i])+"° <span>"+(h.precipitation_probability[i]||0)+"%</span></div>";n++}
+  $("hours").innerHTML=out;
+ }).catch(function(){$("wdesc").textContent="날씨 정보를 불러오지 못했습니다 (재시도 예정)"});
+}
+
+/* 지도 + 실시간 교통 (카카오) */
+function setMapMsg(t){$("mapmsg").innerHTML=t;$("mapmsg").style.display=t?"flex":"none"}
+function initMap(){
+ if(!CFG.kakao){setMapMsg("지도를 표시하려면 우측 하단 ⚙ 에서<br>카카오 지도 JavaScript 키를 입력해 주세요.");return Promise.resolve()}
+ return new Promise(function(res){
+  var s=document.createElement("script");
+  s.src="https://dapi.kakao.com/v2/maps/sdk.js?appkey="+encodeURIComponent(CFG.kakao)+"&libraries=services&autoload=false";
+  s.onerror=function(){setMapMsg("카카오 지도를 불러오지 못했습니다.<br>키와 등록된 도메인(사이트 주소)을 확인해 주세요.");res()};
+  s.onload=function(){kakao.maps.load(function(){
+    var go=function(){buildMap();res()};
+    if(CFG.addr){new kakao.maps.services.Geocoder().addressSearch(CFG.addr,function(r,st){
+      if(st===kakao.maps.services.Status.OK&&r[0]){center={lat:parseFloat(r[0].y),lng:parseFloat(r[0].x)}}go()})}
+    else go();
+  })};
+  document.head.appendChild(s);
+ });
+}
+
+/* 주유소: 카카오 장소검색(위치) + 오피넷(가격, 인증키가 있을 때만) */
+var GAS_PRICE="https://script.google.com/macros/s/AKfycbzbbFS_om_1SIJ8RI3aFP3M_N8A6m8JhJpuNjURzx-mChzxISLsco5QA7U2RXkpvqWZnQ/exec";
+var gasOv=[],gasList=[],gasPrice={},gasNote="";
+function toKatec(lat,lng){
+ var d=Math.PI/180,a=6378137,f=1/298.257223563,e2=2*f-f*f,la=lat*d,lo=lng*d,sl=Math.sin(la),N=a/Math.sqrt(1-e2*sl*sl);
+ var X=N*Math.cos(la)*Math.cos(lo)+146.43,Y=N*Math.cos(la)*Math.sin(lo)-507.89,Z=N*(1-e2)*sl-681.46;
+ var ab=6377397.155,fb=1/299.1528128,eb2=2*fb-fb*fb,p=Math.sqrt(X*X+Y*Y),ph=Math.atan2(Z,p*(1-eb2));
+ for(var i=0;i<8;i++){var sp=Math.sin(ph),Nb=ab/Math.sqrt(1-eb2*sp*sp);ph=Math.atan2(Z+eb2*Nb*sp,p)}
+ var lb=Math.atan2(Y,X),l0=128*d,p0=38*d,k0=0.9999,ep2=eb2/(1-eb2);
+ var T=Math.pow(Math.tan(ph),2),C=ep2*Math.pow(Math.cos(ph),2),A=(lb-l0)*Math.cos(ph),sp2=Math.sin(ph),Nn=ab/Math.sqrt(1-eb2*sp2*sp2);
+ function M(q){return ab*((1-eb2/4-3*eb2*eb2/64-5*Math.pow(eb2,3)/256)*q-(3*eb2/8+3*eb2*eb2/32+45*Math.pow(eb2,3)/1024)*Math.sin(2*q)+(15*eb2*eb2/256+45*Math.pow(eb2,3)/1024)*Math.sin(4*q)-(35*Math.pow(eb2,3)/3072)*Math.sin(6*q))}
+ var x=400000+k0*Nn*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120);
+ var y=600000+k0*(M(ph)-M(p0)+Nn*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720));
+ return {x:x,y:y}}
+function gname(n){return String(n||"").replace(/\(주\)|㈜|주유소|셀프|직영|\s+/g,"").toLowerCase()}
+function won(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function renderGas(){
+ var h="<b>⛽ 근처 주유소</b>";
+ gasList.forEach(function(d,i){
+  var pr=gasPrice[i],ps="";
+  if(pr){ps="<em class='pr'>"+(pr.B?"휘 "+won(pr.B):"")+(pr.B&&pr.D?" · ":"")+(pr.D?"경 "+won(pr.D):"")+"</em>"}
+  h+="<div><span class='nm'><i class='no'>"+(i+1)+"</i>"+d.nm+"</span>"+ps+"<span>"+d.dist+"</span></div>"});
+ if(gasNote)h+="<div style='font-size:.8em;color:#ffb84d'>가격: "+gasNote+"</div>";
+ $("gas").innerHTML=h;$("gas").style.display="block"}
+function loadGasPrice(pos){
+ if(!gasList.length)return;
+ gasNote="";var errs=[];
+ var k=toKatec(pos.getLat(),pos.getLng()),got={B:null,D:null},left=2;
+ function fin(){if(--left)return;
+  if(errs.length)gasNote=errs[0];else if(!(got.B||[]).length&&!(got.D||[]).length)gasNote="결과 없음(인증키/승인 확인 필요)";
+  gasList.forEach(function(d,i){var pr={};
+   ["B","D"].forEach(function(t){var arr=got[t]||[],best=null,bn=gname(d.nm);
+    arr.forEach(function(o){var on=gname(o.OS_NM),dd=Math.abs((+o.DISTANCE||0)-d.m);
+     var ok=(on&&bn&&(on.indexOf(bn)>=0||bn.indexOf(on)>=0))||dd<=40;
+     if(ok&&(!best||dd<best.dd))best={dd:dd,p:o.PRICE}});
+    if(best)pr[t]=Math.round(+best.p)});
+   if(pr.B||pr.D)gasPrice[i]=pr});
+  renderGas()}
+ [["B","B027"],["D","D047"]].forEach(function(t){
+  var u=GAS_PRICE+"?x="+Math.round(k.x)+"&y="+Math.round(k.y)+"&prodcd="+t[1];
+  fetch(u).then(function(r){return r.text()}).then(function(tx){var j=null;try{j=JSON.parse(tx)}catch(e){errs.push("응답 이상: "+tx.slice(0,40).replace(/[<>]/g,""))}got[t[0]]=(j&&j.RESULT&&j.RESULT.OIL)||[]}).catch(function(e){errs.push("가격 서버(구글) 접속 실패");got[t[0]]=[]}).then(fin)})}
+function loadGas(pos){
+ try{
+  var ps=new kakao.maps.services.Places();
+  ps.categorySearch("OL7",function(data,status){
+   if(status!==kakao.maps.services.Status.OK||!data.length){$("gas").style.display="none";return}
+   gasOv.forEach(function(o){o.setMap(null)});gasOv=[];gasList=[];gasPrice={};
+   data.slice(0,5).forEach(function(d,i){
+    var m=parseInt(d.distance,10)||0,nm=d.place_name.replace(/주유소$/,"");
+    gasList.push({nm:nm,m:m,dist:m>=1000?(m/1000).toFixed(1)+"km":m+"m"});
+    gasOv.push(new kakao.maps.CustomOverlay({map:map,position:new kakao.maps.LatLng(d.y,d.x),yAnchor:0.5,xAnchor:0.5,content:"<div style='width:30px;height:30px;border-radius:50%;background:#ffd166;color:#201800;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;border:2px solid #201800;box-shadow:0 2px 6px #0009'>"+(i+1)+"</div>"}))});
+   renderGas();loadGasPrice(pos);
+  },{location:pos,radius:5000,sort:kakao.maps.services.SortBy.DISTANCE});
+ }catch(e){}
+}
+var MAP_LEVEL=(CFG.lvl>=1&&CFG.lvl<=14)?CFG.lvl:7; /* 숫자가 클수록 더 넓게(축소) 보입니다. 6=기존, 7=조금 축소, 8=더 축소 */
+function buildMap(){
+ setMapMsg("");
+ var pos=new kakao.maps.LatLng(center.lat,center.lng);
+ map=new kakao.maps.Map($("map"),{center:pos,level:MAP_LEVEL});
+ map.setDraggable(false);map.setZoomable(false);
+ try{map.setKeyboardShortcuts(false)}catch(e){}
+ var snapping=false;
+ function snap(){if(snapping)return;var c=map.getCenter();if(Math.abs(c.getLat()-pos.getLat())>1e-6||Math.abs(c.getLng()-pos.getLng())>1e-6){snapping=true;map.setCenter(pos);setTimeout(function(){snapping=false},50)}}
+ kakao.maps.event.addListener(map,"center_changed",snap);
+ kakao.maps.event.addListener(map,"idle",snap);
+ setInterval(snap,2000);
+ function zoom(d){var l=Math.max(1,Math.min(14,map.getLevel()+d));map.setLevel(l);map.setCenter(pos);CFG.lvl=l;store(CFG)}
+ $("zin").onclick=function(){zoom(-1)};$("zout").onclick=function(){zoom(1)};
+ document.addEventListener("keydown",function(e){var k=e.key,c=e.keyCode;
+  if(k==="+"||k==="="||k==="PageUp"||c===166){zoom(-1)}else if(k==="-"||k==="_"||k==="PageDown"||c===167){zoom(1)}});
+ window.addEventListener("resize",function(){map.relayout();map.setCenter(pos)});
+ centerMarker=new kakao.maps.CustomOverlay({position:pos,yAnchor:1.2,content:"<div style='background:#4cc2ff;color:#04202e;font-weight:700;padding:5px 10px;border-radius:8px;font-size:15px;box-shadow:0 2px 8px #0008'>📦 남사안전물류센터</div>"});
+ centerMarker.setMap(map);
+ loadGas(pos);setInterval(function(){loadGas(pos)},1800000);
+ refreshTraffic();
+}
+function refreshTraffic(){
+ if(!map)return;
+ if(trafficOn)map.removeOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);
+ map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=true;
+ var d=new Date();$("upd").textContent="갱신 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+
+/* CCTV (ITS 국가교통정보센터) */
+var cams=[],camIdx=0,hls=null;
+function vmsg(t){$("vmsg").innerHTML=t;$("vmsg").style.display=t?"flex":"none"}
+function dist(a,b,c,d){var x=(c-a)*Math.cos(b*Math.PI/180),y=d-b;return Math.sqrt(x*x+y*y)*111}
+function loadCctv(){
+ if(!CFG.its){vmsg("<div>CCTV는 센터 TV 현황판에서 제공됩니다.<br><small style='opacity:.7'>(설정 ⚙ 에 ITS 인증키를 입력하면 표시)</small></div>");return}
+ var r=(CFG.rad||8)/111, lat=center.lat, lng=center.lng, kx=r/Math.cos(lat*Math.PI/180);
+ var base="https://openapi.its.go.kr:9443/cctvInfo?apiKey="+encodeURIComponent(CFG.its)+"&getType=json&minX="+(lng-kx).toFixed(6)+"&maxX="+(lng+kx).toFixed(6)+"&minY="+(lat-r).toFixed(6)+"&maxY="+(lat+r).toFixed(6);
+ var ck="cctvCache2",key=[CFG.its.slice(0,6),lat.toFixed(3),lng.toFixed(3),CFG.rad||8].join("|");
+ try{var c0=JSON.parse(localStorage.getItem(ck)||"null");
+  if(c0&&c0.key===key&&Date.now()-c0.t<24*3600*1000&&c0.cams&&c0.cams.length){cams=c0.cams;camIdx=0;showCam();return}}catch(e){}
+ var types=["its","ex"];var all=[];var left=types.length;
+ itsCount(types.length);
+ types.forEach(function(t){
+  fetch(base+"&type="+t+"&cctvType=1").then(function(x){return x.json()}).then(function(j){
+   var dd=(j.response&&j.response.data)||[];if(!Array.isArray(dd))dd=[dd];
+   dd.forEach(function(o){if(o&&o.cctvurl)all.push({name:o.cctvname||"CCTV",url:o.cctvurl,d:dist(lng,lat,parseFloat(o.coordx),parseFloat(o.coordy))})});
+  }).catch(function(){}).then(function(){if(--left===0)done()});
+ });
+ function done(){
+  all.sort(function(a,b){return a.d-b.d});cams=all.slice(0,10);
+  if(cams.length){try{localStorage.setItem(ck,JSON.stringify({key:key,t:Date.now(),cams:cams}))}catch(e){}}
+  if(!cams.length){vmsg("반경 안에서 사용 가능한 CCTV를 찾지 못했습니다.<br>⚙ 에서 반경(km)을 늘려보세요.");$("ccount").textContent="";return}
+  camIdx=0;showCam();
+ }
+}
+function showCam(){
+ if(!cams.length)return;
+ var c=cams[camIdx%cams.length];
+ $("cname").innerHTML="<b>"+c.name.replace(/[<>&]/g,"")+"</b> · "+c.d.toFixed(1)+"km";
+ $("ccount").textContent=(camIdx%cams.length+1)+" / "+cams.length;
+ var v=$("vid");vmsg("영상 연결 중…");
+ if(hls){try{hls.destroy()}catch(e){}hls=null}
+ var ok=function(){vmsg("")};
+ v.onplaying=ok;
+ v.onerror=function(){vmsg("이 CCTV는 재생할 수 없어 다음 화면으로 넘어갑니다")};
+ if(window.Hls&&Hls.isSupported()){
+  var src=c.url;
+  if(location.protocol==="https:"&&src.indexOf("http://")===0)src="https://"+src.slice(7); // 보안 페이지에서는 https 주소만 재생 가능
+  var host="";try{host=new URL(src).host}catch(e){}
+  hls=new Hls({lowLatencyMode:true});hls.loadSource(src);hls.attachMedia(v);
+  hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)vmsg("<div>영상 수신 실패 — 다음 CCTV로 넘어갑니다<br><small style='opacity:.7'>원인: "+(d.details||d.type||"unknown")+(d.response&&d.response.code?" ("+d.response.code+")":"")+" · "+host+"</small></div>")});
+  v.play().catch(function(){});
+ }else if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=c.url;v.play().catch(function(){})}
+ else vmsg("이 브라우저는 CCTV 영상(HLS)을 지원하지 않습니다");
+}
+
+/* 고속도로 사고·공사 알림 (ITS 돌발상황정보) */
+var EVT_RAD=20, EVT_EVERY=60*60*1000; // 반경 20km, 1시간마다 (ITS 월 1,000건 한도: 하루 24건 ≈ 월 744건)
+var evts=[],evtIdx=0,evtOv=[],evtUpd="";
+function itsCount(add){ // 이 브라우저의 이번 달 ITS 호출 수(안전장치)
+ var m=new Date().toISOString().slice(0,7),o={};try{o=JSON.parse(localStorage.getItem("itsCalls")||"{}")}catch(e){}
+ if(o.m!==m)o={m:m,n:0};if(add){o.n+=add;try{localStorage.setItem("itsCalls",JSON.stringify(o))}catch(e){}}return o.n}
+function esc(t){return String(t==null?"":t).replace(/[<>&"]/g,"")}
+function hm(d){return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function evDate(t){t=String(t||"").replace(/\D/g,"");if(t.length<12)return "";return (+t.slice(4,6))+"/"+(+t.slice(6,8))+" "+t.slice(8,10)+":"+t.slice(10,12)}
+function evKind(e){var t=String(e.eventType||"")+" "+String(e.eventDetailType||"");
+ if(/사고|acc/i.test(t))return {k:"warn",tag:"🚨 사고"};
+ if(/공사|cor/i.test(t))return {k:"cor",tag:"🚧 공사"};
+ if(/기상|wea/i.test(t))return {k:"cor",tag:"🌧 기상"};
+ if(/재난|dis/i.test(t))return {k:"warn",tag:"⚠ 재난"};
+ return {k:"warn",tag:"⚠ 돌발"}}
+function showEvt(){
+ var b=$("evt");if(!b)return;
+ if(!evts.length){b.className="ok";b.innerHTML="<span class='tag'>✓ 도로</span><span class='msg'>"+(evtUpd||"주변 "+EVT_RAD+"km 고속도로 사고·공사 없음")+"</span><span class='cnt'></span>";return}
+ var e=evts[evtIdx%evts.length],k=evKind(e);
+ var road=esc(e.roadName||"")+(e.roadDrcType&&!/^\d+$/.test(e.roadDrcType)?" "+esc(e.roadDrcType):"");
+ var lane=e.lanesBlocked?" · "+esc(e.lanesBlocked)+" 통제":"";
+ var when=evDate(e.startDate),end=evDate(e.endDate);
+ b.className=k.k;
+ b.innerHTML="<span class='tag'>"+k.tag+"</span><span class='msg'><b>"+road+"</b> "+esc(e.message||e.eventDetailType||"")+lane+(when?" <small style='opacity:.75'>("+when+(end?" ~ "+end:"~")+", "+e.d.toFixed(0)+"km)</small>":"")+"</span><span class='cnt'>"+(evts.length>1?(evtIdx%evts.length+1)+" / "+evts.length:"")+"</span>"}
+function drawEvtMarks(){
+ if(!map||!window.kakao)return;evtOv.forEach(function(o){o.setMap(null)});evtOv=[];
+ evts.forEach(function(e){var k=evKind(e);
+  evtOv.push(new kakao.maps.CustomOverlay({map:map,position:new kakao.maps.LatLng(e.y,e.x),yAnchor:0.5,xAnchor:0.5,
+   content:"<div style='font-size:22px;width:34px;height:34px;border-radius:50%;background:"+(k.k==="cor"?"#ffb84d":"#ff6b6b")+";display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px #000a'>"+(k.k==="cor"?"🚧":"🚨")+"</div>"}))})}
+function useEvts(list,t){
+ evts=list;evtIdx=0;var d=new Date(t);
+ evtUpd=list.length?"":"주변 "+EVT_RAD+"km 고속도로 사고·공사 없음 <small style='opacity:.7'>(확인 "+hm(d)+")</small>";
+ showEvt();drawEvtMarks()}
+function loadEvents(){
+ if(!CFG.its){evtUpd="사고·공사 알림은 ITS 인증키가 있는 센터 TV에서 표시됩니다";showEvt();return}
+ var ck="evtCache1";
+ try{var c0=JSON.parse(localStorage.getItem(ck)||"null");
+  if(c0&&Date.now()-c0.t<EVT_EVERY-60000){useEvts(c0.list,c0.t);return}}catch(e){} // 새로고침해도 1시간 안에는 다시 부르지 않음
+ if(itsCount(0)>=900){evtUpd="이번 달 ITS 조회 한도에 가까워 사고·공사 알림을 잠시 멈췄습니다 (다음 달 자동 재개)";evts=[];showEvt();return}
+ var r=EVT_RAD/111,lat=center.lat,lng=center.lng,kx=r/Math.cos(lat*Math.PI/180);
+ var u="https://openapi.its.go.kr:9443/eventInfo?apiKey="+encodeURIComponent(CFG.its)+"&type=all&eventType=all&getType=json&minX="+(lng-kx).toFixed(6)+"&maxX="+(lng+kx).toFixed(6)+"&minY="+(lat-r).toFixed(6)+"&maxY="+(lat+r).toFixed(6);
+ itsCount(1);
+ fetch(u).then(function(x){return x.text()}).then(function(tx){
+  var j=null;try{j=JSON.parse(tx)}catch(e){}
+  if(!j){evtUpd="사고·공사 정보 응답 이상 <small style='opacity:.7'>("+esc(tx.slice(0,50))+")</small>";evts=[];showEvt();return}
+  var dd=(j.body&&j.body.items)||(j.response&&j.response.data)||j.items||j.data||[];
+  if(dd&&dd.item)dd=dd.item;if(!Array.isArray(dd))dd=dd?[dd]:[];
+  var hdr=j.header||(j.response&&j.response.header)||{};
+  if(!dd.length&&hdr.resultCode&&String(hdr.resultCode)!=="0"&&String(hdr.resultCode)!=="00"){
+   evtUpd="사고·공사 정보 오류: "+esc(hdr.resultMsg||hdr.resultCode)+" <small style='opacity:.7'>(ITS에서 돌발상황정보 활용신청 확인)</small>";evts=[];showEvt();return}
+  var list=[];
+  dd.forEach(function(o){if(!o)return;var x=parseFloat(o.coordX||o.coordx),y=parseFloat(o.coordY||o.coordy);if(!(x&&y))return;
+   var hw=String(o.type||"")==="ex"||/고속|선$|ex/i.test(String(o.roadName||""))||/^\d{1,3}$/.test(String(o.roadNo||""))&&/고속/.test(String(o.roadName||""));
+   list.push({eventType:o.eventType,eventDetailType:o.eventDetailType,roadName:o.roadName||(o.roadNo?o.roadNo+"번 도로":""),roadDrcType:o.roadDrcType,lanesBlocked:o.lanesBlocked,message:o.message,startDate:o.startDate,endDate:o.endDate,x:x,y:y,hw:hw,d:dist(lng,lat,x,y)})});
+  list.sort(function(a,b){var ka=evKind(a).k==="warn"?0:1,kb=evKind(b).k==="warn"?0:1;return (b.hw-a.hw)||(ka-kb)||(a.d-b.d)}); // 고속도로 → 사고 → 가까운 순
+  list=list.slice(0,8);
+  try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),list:list}))}catch(e){}
+  useEvts(list,Date.now());
+ }).catch(function(){evtUpd="사고·공사 정보 서버(ITS) 접속 실패 — 1시간 뒤 다시 시도";evts=[];showEvt()});
+}
+
+/* 용차 입차확인 QR */
+var QR_URL="https://script.google.com/macros/s/AKfycbwXl91Xjr6O6e-o05IoP0-7pg2rBI83ewyCCHLfmvwha2IAIov4VuiQc8-z96Wdr588/exec";
+function drawQr(){
+ var box=$("qrbox");box.innerHTML="";
+ var size=Math.max(110,Math.min(200,Math.round(window.innerHeight*0.15)));
+ if(window.QRCode){new QRCode(box,{text:QR_URL,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}
+ else{box.style.lineHeight="1.4";box.style.fontSize="12px";box.style.color="#000";box.textContent="QR 생성 실패 — 인터넷 연결을 확인해 주세요"}
+}
+drawQr();
+var qrT=null;window.addEventListener("resize",function(){clearTimeout(qrT);qrT=setTimeout(drawQr,400)});
+
+/* 시작 + 자동 갱신 */
+initMap().then(function(){
+ loadWeather();loadCctv();loadEvents();
+ if(!CFG.kakao&&!CFG.its)openSetup();
+});
+setInterval(refreshTraffic,3*60*1000);   // 교통정보 3분
+setInterval(loadWeather,10*60*1000);      // 날씨 10분
+setInterval(loadCctv,6*60*60*1000);       // CCTV 목록 (하루 1회만 실제 호출, 나머지는 저장본 사용)
+setInterval(function(){camIdx++;showCam()},25*1000);
+setInterval(loadEvents,5*60*1000);       // 사고·공사: 5분마다 확인하지만 실제 ITS 호출은 1시간에 1번(저장본 사용)
+setInterval(function(){if(evts.length>1){evtIdx++;showEvt()}},8*1000); // 여러 건이면 8초마다 넘김 // CCTV 순환 25초
+setTimeout(function(){location.reload()},6*60*60*1000); // 6시간마다 전체 새로고침(장시간 켜두기 대비)
+})();
+</script>
+</body>
+</html>
