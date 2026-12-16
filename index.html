@@ -92,7 +92,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v22</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v23</small></h1>
     <div id="clock"></div>
   </header>
   <div id="evt" class="ok"><span class="tag">도로</span><span class="msg">주변 도로 사고·공사 정보 확인 중…</span><span class="cnt"></span></div>
@@ -288,8 +288,8 @@ function buildMap(){
 }
 function refreshTraffic(){
  if(!map)return;
- if(trafficOn)map.removeOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);
- map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=true;
+ if(trafficOn){map.removeOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=false}
+ if(scene===0){map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=true} // 교통 선은 센터 주변 장면에서만
  var d=new Date();$("upd").textContent="갱신 "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
 }
 
@@ -458,7 +458,9 @@ function setScene(n){
  Object.keys(routeOv).forEach(function(k){routeOv[k].ov.forEach(function(o){o.setMap(k===g?map:null)})});
  var home=scene===0;
  gasOv.forEach(function(o){o.setMap(home?map:null)});evtOv.forEach(function(o){o.setMap(home?map:null)});
- $("gas").style.visibility=home?"visible":"hidden";
+ $("gas").style.visibility=home?"visible":"hidden";$("legend").style.visibility=home?"visible":"hidden";
+ if(home&&!trafficOn){map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=true}
+ else if(!home&&trafficOn){map.removeOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=false}
  snapLock=true;
  if(home||!routeOv[g]){snapPos=homePos;map.setLevel(MAP_LEVEL);map.setCenter(homePos)}
  else{var W=$("map").clientWidth;map.setBounds(routeOv[g].bd,70,Math.min(400,Math.round(W*0.3)),40,30)}
