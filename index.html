@@ -56,7 +56,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #zoom{position:absolute;right:14px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:10px}
 #zoom button{width:72px;height:72px;border-radius:14px;border:2px solid #4a5d70;background:#0f1720f0;color:#fff;font-size:42px;line-height:1;cursor:pointer}
 #zoom button:focus,#zoom button:hover{outline:4px solid #4cc2ff}
-#gas{position:absolute;left:12px;top:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 12px;font-size:clamp(11px,1vw,16px);line-height:1.55;max-width:64%}
+#gas{position:absolute;left:12px;top:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 12px;font-size:clamp(11px,1vw,16px);line-height:1.55;max-width:58%}
 #gas b{display:block;color:#ffd166;margin-bottom:2px}
 #gas div{display:flex;align-items:center;gap:14px;white-space:nowrap}
 #gas .nm{flex:1;color:var(--tx)}
@@ -64,6 +64,14 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #gas .pr{font-style:normal;color:#8fe3a8}
 #gas span{color:#93a4b5}
 #gas .nm{color:#e6edf3}
+#eta{position:absolute;right:12px;top:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 14px;font-size:clamp(13px,1.25vw,20px);line-height:1.5;width:clamp(230px,24%,360px)}
+#eta .hd{display:flex;justify-content:space-between;align-items:baseline;color:#ffd166;font-weight:700;margin-bottom:4px}
+#eta .hd small{color:#93a4b5;font-weight:400;font-size:.75em}
+#eta .r{display:flex;align-items:baseline;gap:8px}
+#eta .r .n{flex:1;white-space:nowrap}
+#eta .r .m{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;min-width:3.6em;white-space:nowrap}
+#eta .r .k{color:#93a4b5;font-size:.75em;min-width:3.4em;text-align:right}
+#eta .ft{color:#93a4b5;font-size:.7em;margin-top:4px}
 #gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
 #gear:hover{opacity:1}
 #setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
@@ -84,7 +92,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v18</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v20</small></h1>
     <div id="clock"></div>
   </header>
   <div id="evt" class="ok"><span class="tag">도로</span><span class="msg">주변 도로 사고·공사 정보 확인 중…</span><span class="cnt"></span></div>
@@ -94,6 +102,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
     <div id="legend"><span><i style="background:#43d17a"></i>원활</span><span><i style="background:#ffb84d"></i>서행</span><span><i style="background:#ff6b6b"></i>정체</span><span id="upd" style="color:#93a4b5"></span></div>
     <div id="zoom"><button id="zin" title="확대">+</button><button id="zout" title="축소">−</button></div>
     <div id="gas" style="display:none"></div>
+    <div id="eta" style="display:none"></div>
     <div id="mapmsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#93a4b5;line-height:1.7"></div>
   </section>
 
@@ -396,6 +405,31 @@ function loadEvents(){
  }).catch(function(){evtFail("사고·공사 정보 서버(ITS) 접속 실패 — 1시간 뒤 다시 시도")});
 }
 
+/* 남사권역 예상 소요시간 (카카오 길찾기, 구글 Apps Script 경유 — REST 키는 Apps Script에만 보관) */
+var ETA_URL="https://script.google.com/macros/s/AKfycbz3RbHahW13Hpb40NkFwPWyCo_7S-Wyd19obGv4hD0fwroHdBm_qOfWUjIA3kM6GivYzA/exec"; // Apps Script 웹앱 주소
+var etaData=null,etaGroups=[],etaPage=0,etaErr="";
+function etaColor(r){return !r?"#eef3f8":r<=1.2?"#43d17a":r<=1.5?"#ffb84d":"#ff6b6b"}
+function showEta(){
+ var b=$("eta");if(!ETA_URL){b.style.display="none";return}
+ var h="";
+ if(!etaData){h="<div class='hd'>🚚 남사권역 예상 소요시간</div><div class='ft'>"+(etaErr||"불러오는 중…")+"</div>"}
+ else{
+  var g=etaGroups[etaPage%etaGroups.length];
+  h="<div class='hd'><span>🚚 "+esc(g)+"</span><small>"+(etaPage%etaGroups.length+1)+"/"+etaGroups.length+"</small></div>";
+  etaData.items.forEach(function(it){if(it.g!==g)return;
+   h+="<div class='r'><span class='n'>"+esc(it.n)+"</span><span class='m' style='color:"+etaColor(it.r)+"'>"+(it.min==null?"–":it.min>=60?Math.floor(it.min/60)+"시간"+(it.min%60)+"분":it.min+"분")+"</span><span class='k'>"+(it.km!=null?it.km.toFixed(0)+"km":"")+"</span></div>"});
+  h+="<div class='ft'><span style='color:#43d17a'>●</span>원활 <span style='color:#ffb84d'>●</span>조금 막힘 <span style='color:#ff6b6b'>●</span>막힘<br>센터 출발 · 승용차 기준 · "+hm(new Date(etaData.t))+(etaErr?" · <span style='color:#ffb84d'>"+etaErr+"</span>":"")+"</div>"}
+ b.innerHTML=h;b.style.display="block"}
+function loadEta(){
+ if(!ETA_URL){showEta();return}
+ fetch(ETA_URL).then(function(r){return r.text()}).then(function(tx){
+  var j=null;try{j=JSON.parse(tx)}catch(e){}
+  if(!j){etaErr="응답 이상";showEta();return}
+  if(j.err||!j.items){etaErr=esc(j.err||"결과 없음").slice(0,60);showEta();return}
+  etaErr="";etaData=j;etaGroups=[];j.items.forEach(function(it){if(etaGroups.indexOf(it.g)<0)etaGroups.push(it.g)});showEta();
+ }).catch(function(){etaErr="서버(구글) 접속 실패";showEta()});
+}
+
 /* 용차 입차확인 QR */
 var QR_URL="https://script.google.com/macros/s/AKfycbwXl91Xjr6O6e-o05IoP0-7pg2rBI83ewyCCHLfmvwha2IAIov4VuiQc8-z96Wdr588/exec";
 function drawQr(){
@@ -409,13 +443,15 @@ var qrT=null;window.addEventListener("resize",function(){clearTimeout(qrT);qrT=s
 
 /* 시작 + 자동 갱신 */
 initMap().then(function(){
- loadWeather();loadCctv();loadEvents();
+ loadWeather();loadCctv();loadEvents();loadEta();
  if(!CFG.kakao&&!CFG.its)openSetup();
 });
 setInterval(refreshTraffic,3*60*1000);   // 교통정보 3분
 setInterval(loadWeather,10*60*1000);      // 날씨 10분
 setInterval(loadCctv,6*60*60*1000);       // CCTV 목록 (하루 1회만 실제 호출, 나머지는 저장본 사용)
 setInterval(function(){camIdx++;showCam()},25*1000);
+setInterval(loadEta,10*60*1000);         // 소요시간 10분 (Apps Script가 10분 저장 → 카카오 하루 약 3,700건)
+setInterval(function(){if(etaGroups.length>1){etaPage++;showEta()}},8*1000); // 지역 묶음 8초마다 넘김
 setInterval(loadEvents,5*60*1000);       // 사고·공사: 5분마다 확인하지만 실제 ITS 호출은 1시간에 1번(저장본 사용)
 setInterval(function(){if(evts.length>1){evtIdx++;showEvt()}},4*1000); // 여러 건이면 4초마다 넘김 // CCTV 순환 25초
 setTimeout(function(){location.reload()},6*60*60*1000); // 6시간마다 전체 새로고침(장시간 켜두기 대비)
