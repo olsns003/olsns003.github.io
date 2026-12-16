@@ -72,6 +72,9 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 #eta .r .m{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;min-width:3.6em;white-space:nowrap}
 #eta .r .k{color:#93a4b5;font-size:.75em;min-width:3.4em;text-align:right}
 #eta .ft{color:#93a4b5;font-size:.7em;margin-top:4px}
+#basis{position:absolute;left:12px;bottom:12px;z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;border-radius:12px;padding:8px 14px;font-size:clamp(13px,1.2vw,19px);line-height:1.55;color:#dfe7ee;display:none}
+#basis b{color:#ffd166}
+#basis i{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:#4cc2ff;border:2px solid #fff;vertical-align:-1px;margin-right:4px}
 #gear{position:fixed;right:10px;bottom:10px;z-index:20;opacity:.25;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
 #gear:hover{opacity:1}
 #setup{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:center;justify-content:center}
@@ -92,7 +95,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
 <body>
 <div id="app">
   <header>
-    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v24</small></h1>
+    <h1>남사안전물류센터 <small>주변 교통 · 날씨 · CCTV · v25</small></h1>
     <div id="clock"></div>
   </header>
   <div id="evt" class="ok"><span class="tag">도로</span><span class="msg">주변 도로 사고·공사 정보 확인 중…</span><span class="cnt"></span></div>
@@ -103,6 +106,7 @@ header h1 small{font-size:.5em;color:var(--mu);font-weight:400;margin-left:10px}
     <div id="zoom"><button id="zin" title="확대">+</button><button id="zout" title="축소">−</button></div>
     <div id="gas" style="display:none"></div>
     <div id="eta" style="display:none"></div>
+    <div id="basis"><b>기준</b><br><i></i>출발지: 남사안전물류센터<br>🏁 도착지: 각 구청·시청<br>교통량: <span style='color:#5be08f'>■</span> 원활 <span style='color:#ffc65c'>■</span> 조금 막힘 <span style='color:#ff8080'>■</span> 막힘</div>
     <div id="scn" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:#0f1720eb;border:1px solid #2c3b4a;color:#fff;padding:6px 16px;border-radius:10px;font-size:clamp(15px,1.4vw,22px);font-weight:700;white-space:nowrap"></div>
     <div id="mapmsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#93a4b5;line-height:1.7"></div>
   </section>
@@ -473,7 +477,7 @@ function setScene(n){
  Object.keys(routeOv).forEach(function(k){routeOv[k].ov.forEach(function(o){o.setMap(k===g?map:null)})});
  var home=scene===0;
  gasOv.forEach(function(o){o.setMap(home?map:null)});evtOv.forEach(function(o){o.setMap(home?map:null)});
- $("gas").style.visibility=home?"visible":"hidden";$("legend").style.visibility=home?"visible":"hidden";
+ $("gas").style.visibility=home?"visible":"hidden";$("legend").style.visibility=home?"visible":"hidden";$("basis").style.display=home?"none":"block";
  if(home&&!trafficOn){map.addOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=true}
  else if(!home&&trafficOn){map.removeOverlayMapTypeId(kakao.maps.MapTypeId.TRAFFIC);trafficOn=false}
  snapLock=true;
